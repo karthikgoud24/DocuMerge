@@ -2,21 +2,25 @@ services:
   - type: web
     name: documerge
     runtime: docker
-    plan: starter
+    plan: free
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /health
-    disk:
-      name: documerge-data
-      mountPath: /data
-      sizeGB: 1
     envVars:
       - key: APP_ENV
         value: production
       - key: DATA_DIR
-        value: /data
+        value: /tmp/documerge
       - key: FRONTEND_DIST_DIR
         value: /app/frontend-dist
+      - key: MAX_FILES_PER_JOB
+        value: "5"
+      - key: MAX_FILE_SIZE_MB
+        value: "5"
+      - key: MAX_TOTAL_SIZE_MB
+        value: "15"
+      - key: MAX_PAGES_PER_JOB
+        value: "100"
       - key: SESSION_SECRET
         generateValue: true
       - key: GOOGLE_CLIENT_ID
