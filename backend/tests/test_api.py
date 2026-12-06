@@ -23,6 +23,8 @@ def test_lifecycle():
     )
     assert response.status_code == 200, response.text
     job_id = response.json()["job_id"]
+    assert response.json()["created_at"]
+    assert TestClient(app).get("/api/jobs").json()[0]["job_id"] == job_id
     assert client.get(f"/api/jobs/{job_id}").json()["status"] == "COMPLETED"
     assert client.get(f"/api/jobs/{job_id}/download").status_code == 200
     assert client.delete(f"/api/jobs/{job_id}").json()["deleted"] is True
@@ -81,6 +83,7 @@ def test_google_login_and_job_ownership(monkeypatch):
     assert created.status_code == 200, created.text
     job_id = created.json()["job_id"]
     assert client.get(f"/api/jobs/{job_id}").status_code == 200
+    assert [item["job_id"] for item in client.get("/api/jobs").json()] == [job_id]
     assert TestClient(app).get(f"/api/jobs/{job_id}").status_code == 401
     assert client.delete(f"/api/jobs/{job_id}").status_code == 200
 

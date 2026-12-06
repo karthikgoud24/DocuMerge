@@ -5,12 +5,16 @@ import {
   ArrowRight,
   CheckCircle2,
   ChevronDown,
+  Clock3,
   Download,
   FilePlus2,
+  FileText,
   Files,
   Link2,
   LogOut,
   Palette,
+  RefreshCw,
+  Search,
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
@@ -22,6 +26,7 @@ type Job = {
   size: number;
   output_name: string;
   files: string[];
+  created_at: string;
 };
 
 type AuthConfig = { google_login_enabled: boolean; google_client_id: string; nonce: string };
@@ -135,6 +140,71 @@ export default function App() {
   });
   const [user, setUser] = useState<User | null>(null);
   const [driveEnabled, setDriveEnabled] = useState(false);
+  const [history, setHistory] = useState<Job[]>([]);
+  const [historySearch, setHistorySearch] = useState('');
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState('');
+  const [deletingJobId, setDeletingJobId] = useState<string | null>(null);
+  const historyRequest = useRef<AbortController | null>(null);
+
+  const refreshHistory = useCallback(async () => {
+    if (!user) {
+      historyRequest.current?.abort();
+      historyRequest.current = null;
+      setHistory([]);
+      setHistorySearch('');
+      setHistoryError('');
+      setHistoryLoading(false);
+      return;
+    }
+
+    historyRequest.current?.abort();
+    const controller = new AbortController();
+    historyRequest.current = controller;
+    setHistoryLoading(true);
+    setHistoryError('');
+    try {
+      const response = await fetch(`${API}/api/jobs`, {
+        credentials: 'include',
+        signal: controller.signal,
+      });
+      const records: Job[] = await response.json();
+      if (!response.ok) {
+        throw new Error('Could not load your documents.');
+      }
+      setHistory(records);
+    } catch (reason) {
+      if (controller.signal.aborted) return;
+      setHistoryError(reason instanceof Error ? reason.message : 'Could not load your documents.');
+    } finally {
+      if (historyRequest.current === controller) {
+        historyRequest.current = null;
+        setHistoryLoading(false);
+      }
+    }
+  }, [user]);
+
+  const deleteHistoryJob = async (item: Job) => {
+    if (!window.confirm(`Delete "${item.output_name}" and its generated PDF?`)) return;
+
+    setDeletingJobId(item.job_id);
+    setHistoryError('');
+    try {
+      const response = await fetch(`${API}/api/jobs/${item.job_id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!response.ok) {
+        throw new Error('Could not delete this document. Please try again.');
+      }
+      setHistory((items) => items.filter((jobItem) => jobItem.job_id !== item.job_id));
+      setJob((current) => current?.job_id === item.job_id ? null : current);
+    } catch (reason) {
+      setHistoryError(reason instanceof Error ? reason.message : 'Could not delete this document.');
+    } finally {
+      setDeletingJobId(null);
+    }
+  };
 
   useEffect(() => {
     const colorScheme = window.matchMedia('(prefers-color-scheme: dark)');
@@ -152,6 +222,10 @@ export default function App() {
   useEffect(() => {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   }, [theme]);
+
+  useEffect(() => {
+    void refreshHistory();
+  }, [refreshHistory]);
 
   useEffect(() => {
     const loadAuth = async () => {
@@ -245,6 +319,7 @@ export default function App() {
         throw new Error(message);
       }
       setJob(data);
+      if (user) void refreshHistory();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unexpected error.');
     } finally {
@@ -260,6 +335,15 @@ export default function App() {
         : `${(size / 1048576).toFixed(2)} MB`;
   const links = driveLinks.split(/\r?\n/).map((link) => link.trim()).filter(Boolean);
   const canGenerate = files.length > 0 || links.length > 0;
+  const searchTerm = historySearch.trim().toLocaleLowerCase();
+  const visibleHistory = [...history]
+    .sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at))
+    .filter((item) =>
+      [item.output_name, ...item.files].some((name) => name.toLocaleLowerCase().includes(searchTerm)),
+    );
+  const totalPages = history.reduce((total, item) => total + item.page_count, 0);
+  const totalFiles = history.reduce((total, item) => total + item.files.length, 0);
+  const firstName = user?.name.trim().split(/\s+/)[0] || user?.email.split('@')[0] || 'there';
 
   return (
     <div className="app">
@@ -268,8 +352,17 @@ export default function App() {
           <span className="brand-icon"><Files size={20} /></span>docu<span>merge</span>
         </a>
         <nav>
-          <a href="#features">Features</a>
-          <a href="#privacy">Privacy</a>
+          {user ? (
+            <>
+              <a href="#workspace">Create merge</a>
+              <a href="#history">My documents</a>
+            </>
+          ) : (
+            <>
+              <a href="#features">Features</a>
+              <a href="#privacy">Privacy</a>
+            </>
+          )}
           <label className="theme-picker">
             <Palette size={16} aria-hidden="true" />
             <select
@@ -297,18 +390,30 @@ export default function App() {
           )}
         </nav>
       </header>
-      <main>
-        <section className="hero">
+      <main className={user ? 'dashboard-main' : undefined}>
+        {user ? (
+          <section className="dashboard-welcome">
+            <div>
+              <div className="eyebrow"><span /> YOUR DOCUMENT WORKSPACE</div>
+              <h1>Welcome back, {firstName}</h1>
+              <p>Pick up where you left off or create a new combined PDF.</p>
+            </div>
+            <a className="primary" href="#workspace"><FilePlus2 size={17} /> New merge</a>
+          </section>
+        ) : (
+          <section className="hero">
           <div className="eyebrow"><span /> SIMPLE DOCUMENT WORKFLOW</div>
           <h1>Every document.<br /><em>One beautiful PDF.</em></h1>
           <p className="lead">Collect files, bring them into order, and combine everything into one polished PDF. No desktop software required.</p>
           <a className="primary" href="#workspace">Start combining documents <ArrowRight size={17} /></a>
           <div className="trust"><ShieldCheck size={16} /> Files are processed in your DocuMerge workspace</div>
-        </section>
+          </section>
+        )}
 
-        <section className="workspace" id="workspace">
+        <div className={user ? 'dashboard-grid' : undefined}>
+        <section className={user ? 'workspace workspace-dashboard' : 'workspace'} id="workspace">
           <div className="section-head">
-            <div><div className="eyebrow">YOUR WORKSPACE</div><h2>Bring it all together.</h2></div>
+            <div><div className="eyebrow">{user ? 'NEW MERGE' : 'YOUR WORKSPACE'}</div><h2>{user ? 'Combine documents.' : 'Bring it all together.'}</h2></div>
             <span className="secure"><ShieldCheck size={15} /> Private by default</span>
           </div>
 
@@ -385,7 +490,92 @@ export default function App() {
           <p className="helper">Your files are processed in the order shown. DOCX conversion requires LibreOffice on the server.</p>
         </section>
 
-        <section className="features" id="features">
+        {user && (
+          <section className="history-panel" id="history">
+            <div className="history-heading">
+              <div>
+                <div className="eyebrow">YOUR LIBRARY</div>
+                <h2>My documents</h2>
+                <p>Find, download, or remove your recent merges.</p>
+              </div>
+              <button
+                className="history-refresh"
+                onClick={() => void refreshHistory()}
+                disabled={historyLoading}
+                aria-label="Refresh document history"
+                title="Refresh"
+              >
+                <RefreshCw size={17} className={historyLoading ? 'is-spinning' : undefined} />
+              </button>
+            </div>
+
+            <div className="history-stats">
+              <div><Clock3 size={16} /><strong>{history.length}</strong><span>Merges</span></div>
+              <div><FileText size={16} /><strong>{totalPages}</strong><span>Pages</span></div>
+              <div><Files size={16} /><strong>{totalFiles}</strong><span>Source files</span></div>
+            </div>
+
+            {history.length > 0 && (
+              <label className="history-search">
+                <Search size={16} aria-hidden="true" />
+                <input
+                  type="search"
+                  aria-label="Search your documents"
+                  placeholder="Search output or source filename"
+                  value={historySearch}
+                  onChange={(event) => setHistorySearch(event.target.value)}
+                />
+              </label>
+            )}
+
+            {historyError && <div className="error" role="alert">{historyError}</div>}
+            {historyLoading && history.length === 0 ? (
+              <p className="history-state">Loading your documents…</p>
+            ) : history.length === 0 ? (
+              <div className="history-empty">
+                <span><Files size={22} /></span>
+                <strong>Your library is ready</strong>
+                <p>Your completed merges will appear here.</p>
+                <a href="#workspace">Create your first merge</a>
+              </div>
+            ) : visibleHistory.length === 0 ? (
+              <p className="history-state">No documents match “{historySearch}”.</p>
+            ) : (
+              <div className="history-list">
+                {visibleHistory.map((item) => (
+                  <article className="history-item" key={item.job_id}>
+                    <span className="history-file-icon"><FileText size={19} /></span>
+                    <div className="history-item-info">
+                      <strong title={item.output_name}>{item.output_name}</strong>
+                      <span>{item.files.length} file{item.files.length === 1 ? '' : 's'} · {item.page_count} page{item.page_count === 1 ? '' : 's'} · {fmt(item.size)}</span>
+                      <small>{new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(item.created_at))}</small>
+                    </div>
+                    <div className="history-actions">
+                      <a
+                        href={`${API}/api/jobs/${item.job_id}/download`}
+                        aria-label={`Download ${item.output_name}`}
+                        title="Download PDF"
+                      >
+                        <Download size={17} />
+                      </a>
+                      <button
+                        onClick={() => void deleteHistoryJob(item)}
+                        disabled={deletingJobId !== null}
+                        aria-label={`Delete ${item.output_name}`}
+                        title="Delete"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+        </div>
+
+        {!user && <section className="features" id="features">
           <div className="eyebrow">MADE TO FEEL EFFORTLESS</div>
           <h2>A simpler way to work with documents.</h2>
           <div className="feature-grid">
@@ -393,7 +583,7 @@ export default function App() {
             <article><ArrowRight /><h3>Your order matters</h3><p>Choose the order before generating your combined document.</p></article>
             <article id="privacy"><ShieldCheck /><h3>Privacy by design</h3><p>Local mode stores files on the server workspace with configurable retention.</p></article>
           </div>
-        </section>
+        </section>}
       </main>
       <footer>
         <a className="brand" href="#"><span className="brand-icon"><Files size={18} /></span>docu<span>merge</span></a>

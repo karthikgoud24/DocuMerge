@@ -8,6 +8,7 @@ import secrets
 import shutil
 import time
 import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -324,6 +325,7 @@ async def create_job(
         state = transition(state, JobState.COMPLETED)
         record = {
             "job_id": job_id,
+            "created_at": datetime.now(UTC).isoformat(),
             "status": state.value,
             "files": [name for name, _, _ in entries],
             "page_count": pages,
