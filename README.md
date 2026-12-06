@@ -17,6 +17,8 @@ The root `Dockerfile` builds the frontend and serves it with the API from one Re
 
 The blueprint uses a paid single instance with a persistent disk. This deployment is suitable only for a controlled beta: job metadata remains in memory and is lost on restart, there is no rate limiting or malware scanning, and the service must not be scaled to multiple instances. See `docs/DEPLOYMENT.md` for the remaining launch blockers.
 
+Step-by-step setup, exact environment variable names, Google OAuth configuration, and troubleshooting are in [`docs/RENDER_DEPLOYMENT.md`](docs/RENDER_DEPLOYMENT.md).
+
 ## Local development
 Backend (Python 3.12 recommended):
 ```bash
