@@ -1,0 +1,1 @@
+import * as cdk from 'aws-cdk-lib'; import {DocuMergeStack} from '../lib/documerge-stack'; const app=new cdk.App(); new DocuMergeStack(app,'DocuMergeStack');

@@ -1,0 +1,1 @@
+import * as cdk from 'aws-cdk-lib'; import {Construct} from 'constructs'; export class DocuMergeStack extends cdk.Stack { constructor(scope:Construct,id:string,props?:cdk.StackProps){super(scope,id,props); new cdk.CfnOutput(this,'ScaffoldStatus',{value:'Scaffold only: complete and review resources before deployment'}); }}

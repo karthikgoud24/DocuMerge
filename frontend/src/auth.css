@@ -1,0 +1,113 @@
+.account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #59657a;
+  font-size: 12px;
+}
+
+.account button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: #eef0ff;
+  color: #4d5fe8;
+  padding: 9px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.local-mode {
+  color: #8791a2;
+  font-size: 12px;
+}
+
+.auth-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+  padding: 16px;
+  border: 1px solid #e8ebf1;
+  border-radius: 12px;
+  background: #fbfcff;
+}
+
+.auth-card strong,
+.drive-heading strong {
+  color: #26334b;
+  font-size: 13px;
+}
+
+.auth-card p {
+  margin: 5px 0 0;
+  color: #7b879a;
+  font-size: 11px;
+}
+
+.google-button {
+  min-width: 240px;
+  min-height: 40px;
+}
+
+.drive-import {
+  display: grid;
+  gap: 9px;
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid #e8ebf1;
+  border-radius: 12px;
+  background: #fbfcff;
+}
+
+.drive-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #5869e8;
+}
+
+.drive-import label {
+  color: #59657a;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.drive-import textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 11px 12px;
+  border: 1px solid #dfe3ed;
+  border-radius: 8px;
+  color: #26334b;
+  font: 12px 'DM Sans', sans-serif;
+}
+
+.drive-import textarea:focus {
+  outline: 2px solid #8791f0;
+  border-color: transparent;
+}
+
+.drive-import small,
+.drive-count {
+  color: #8791a2;
+  font-size: 10px;
+}
+
+.drive-count {
+  margin: 14px 0 0;
+}
+
+@media (max-width: 650px) {
+  .auth-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .google-button {
+    min-width: 0;
+  }
+}
