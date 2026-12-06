@@ -4,11 +4,13 @@ import './auth.css';
 import {
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   Download,
   FilePlus2,
   Files,
   Link2,
   LogOut,
+  Palette,
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
@@ -43,6 +45,22 @@ declare global {
 }
 
 const API = import.meta.env.VITE_API_URL || '';
+const THEME_STORAGE_KEY = 'documerge-theme';
+const THEME_OPTIONS = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+  { value: 'midnight', label: 'Midnight' },
+  { value: 'ocean', label: 'Ocean' },
+  { value: 'forest', label: 'Forest' },
+  { value: 'sunset', label: 'Sunset' },
+  { value: 'lavender', label: 'Lavender' },
+] as const;
+type ThemePreference = (typeof THEME_OPTIONS)[number]['value'];
+
+function isThemePreference(value: string | null): value is ThemePreference {
+  return THEME_OPTIONS.some((option) => option.value === value);
+}
 
 function GoogleSignIn({
   clientId,
@@ -101,6 +119,10 @@ function GoogleSignIn({
 }
 
 export default function App() {
+  const [theme, setTheme] = useState<ThemePreference>(() => {
+    const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return isThemePreference(storedTheme) ? storedTheme : 'system';
+  });
   const [files, setFiles] = useState<File[]>([]);
   const [driveLinks, setDriveLinks] = useState('');
   const [busy, setBusy] = useState(false);
@@ -113,6 +135,23 @@ export default function App() {
   });
   const [user, setUser] = useState<User | null>(null);
   const [driveEnabled, setDriveEnabled] = useState(false);
+
+  useEffect(() => {
+    const colorScheme = window.matchMedia('(prefers-color-scheme: dark)');
+    const applyTheme = () => {
+      document.documentElement.dataset.theme =
+        theme === 'system' ? (colorScheme.matches ? 'dark' : 'light') : theme;
+    };
+
+    applyTheme();
+    if (theme !== 'system') return;
+    colorScheme.addEventListener('change', applyTheme);
+    return () => colorScheme.removeEventListener('change', applyTheme);
+  }, [theme]);
+
+  useEffect(() => {
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  }, [theme]);
 
   useEffect(() => {
     const loadAuth = async () => {
@@ -231,6 +270,21 @@ export default function App() {
         <nav>
           <a href="#features">Features</a>
           <a href="#privacy">Privacy</a>
+          <label className="theme-picker">
+            <Palette size={16} aria-hidden="true" />
+            <select
+              aria-label="Color theme"
+              value={theme}
+              onChange={(event) => {
+                if (isThemePreference(event.target.value)) setTheme(event.target.value);
+              }}
+            >
+              {THEME_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+            <ChevronDown size={14} aria-hidden="true" />
+          </label>
           {user ? (
             <div className="account">
               <span title={user.email}>{user.name || user.email}</span>
